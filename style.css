@@ -1,0 +1,1119 @@
+/* ============================================================
+   Wish Architect - Stylesheet
+   ============================================================
+   セクション構成:
+   1. フォント・リセット
+   2. スクロールバー
+   3. パネル開閉
+   4. モーダル
+   5. カラーピッカー
+   6. アイテムカード（+ アニメーション）
+   7. インライン入力
+   8. ボタン・フィルター共通
+   9. ビューモード
+   10. ツールチップ
+   11. 購入済みオーバーレイ
+   12. ダークモード
+   13. 優先度（★）スタイル
+   14. ヘッダー合計金額表示
+   15. 値下がりフラグバッジ
+   16. 最終保存タイムスタンプ
+   17. レスポンシブ（モバイル / 縦長画面）
+   ============================================================ */
+
+/* ==========================================================
+   1. フォント・リセット
+   ========================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    overflow: hidden;
+    height: 100vh;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* 数値入力の矢印を非表示 */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type=number] {
+    -moz-appearance: textfield;
+}
+
+:focus-visible {
+    outline: 2px solid #3b82f6 !important;
+    outline-offset: 1px;
+}
+
+/* ==========================================================
+   2. スクロールバー
+   ========================================================== */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* ==========================================================
+   3. パネル開閉アニメーション
+   ========================================================== */
+.side-panel {
+    transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    flex-shrink: 0;
+    z-index: 30;
+    background: white;
+}
+
+.side-panel.collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    border: none;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* 両端の復帰タブ */
+.edge-trigger {
+    position: fixed;
+    top: 2rem;
+    width: 24px;
+    height: 80px;
+    background: #0f172a;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 50;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+.edge-trigger:hover {
+    background: #3b82f6;
+    width: 36px;
+}
+
+.edge-trigger.left {
+    left: 0;
+    border-radius: 0 16px 16px 0;
+}
+
+.edge-trigger.right {
+    right: 0;
+    border-radius: 16px 0 0 16px;
+}
+
+/* ==========================================================
+   4. モーダル
+   ========================================================== */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.8);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+}
+
+.modal.active {
+    display: flex;
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* ==========================================================
+   5. カラーピッカー
+   ========================================================== */
+.color-grid {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 100;
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 12px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 200px;
+}
+
+.color-picker-container:hover .color-grid,
+.color-picker-container:focus-within .color-grid {
+    display: grid;
+}
+
+.color-tile {
+    transition: transform 0.1s;
+    border: 2px solid transparent;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.color-tile:hover {
+    transform: scale(1.15);
+    border-color: #0f172a;
+}
+
+/* ==========================================================
+   6. アイテムカード（+ 追加/削除アニメーション）
+   ========================================================== */
+.item-card {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    border: 1px solid #e2e8f0;
+    background: white;
+    /* 新規追加時のアニメーション */
+    animation: cardIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* カード登場アニメーション */
+@keyframes cardIn {
+    from {
+        opacity: 0;
+        transform: scale(0.85) translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* カード退場アニメーション */
+@keyframes cardOut {
+    from {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.85) translateY(20px);
+    }
+}
+
+.item-card.removing {
+    animation: cardOut 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+    pointer-events: none;
+}
+
+.item-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    border-color: #94a3b8;
+}
+
+/* キーボード操作中はhoverアニメーションを無効化 */
+body.keyboard-nav .item-card:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: #e2e8f0;
+}
+
+/* キーボード操作中でも、selectedカードの黒枠は維持 */
+body.keyboard-nav .item-card.selected:hover {
+    border-color: #0f172a;
+    box-shadow: 0 0 0 2px #0f172a inset, 0 10px 15px rgba(0, 0, 0, 0.05);
+}
+
+.item-card.selected {
+    border-color: #0f172a;
+    box-shadow: 0 0 0 2px #0f172a inset, 0 10px 15px rgba(0, 0, 0, 0.05);
+}
+
+.item-card.focused {
+    outline: 3px solid #3b82f6;
+    outline-offset: 2px;
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.2);
+}
+
+/* ==========================================================
+   7. インライン入力（カード内の直接編集フィールド）
+   ========================================================== */
+.editable-input {
+    background: transparent;
+    border: none;
+    width: 100%;
+    padding: 4px;
+    border-radius: 6px;
+    outline: none;
+    transition: background 0.2s;
+}
+
+.editable-input:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.editable-input:focus {
+    background: #fff;
+    box-shadow: 0 0 0 2px #e2e8f0;
+}
+
+/* ==========================================================
+   8. ボタン・フィルター共通クラス（Tailwindの@apply利用）
+   ========================================================== */
+.btn-price {
+    @apply px-3 py-2 bg-slate-100 rounded-xl text-[10px] font-black text-slate-600 hover:bg-slate-200 transition active:scale-95 border border-slate-200;
+}
+
+.filter-input {
+    @apply bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-blue-100 transition;
+}
+
+/* ==========================================================
+   9. ビューモード（カードサイズ切り替え）
+   ========================================================== */
+
+/* 小サイズ: 5列、コンパクト表示 */
+.view-sm .item-card {
+    font-size: 0.7rem;
+}
+
+.view-sm .item-card .card-body {
+    padding: 0.75rem;
+}
+
+.view-sm .item-card .card-image {
+    height: 80px;
+}
+
+.view-sm .card-price-input {
+    font-size: 1rem !important;
+}
+
+/* 大サイズ: 2列、リッチ表示 */
+.view-lg .item-card .card-body {
+    padding: 1.75rem;
+}
+
+.view-lg .item-card .card-image {
+    height: 240px;
+}
+
+.view-lg .card-price-input {
+    font-size: 2rem !important;
+}
+
+/* ==========================================================
+   10. ツールチップ（長い商品名用）
+   ========================================================== */
+.card-name-wrapper {
+    position: relative;
+}
+
+.card-name-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+}
+
+.card-name-wrapper .card-name-tooltip {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    background: #0f172a;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    z-index: 60;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+    max-width: 300px;
+    white-space: normal;
+    word-break: break-all;
+}
+
+.card-name-wrapper:hover .card-name-tooltip {
+    display: block;
+    animation: fadeIn 0.15s ease-out;
+}
+
+/* ==========================================================
+   11. 購入済みアイテムのオーバーレイ
+   ========================================================== */
+.item-card.purchased {
+    opacity: 0.55;
+    filter: grayscale(0.4);
+}
+
+.item-card.purchased:hover {
+    opacity: 0.85;
+    filter: none;
+}
+
+.purchased-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-15deg);
+    background: rgba(16, 185, 129, 0.9);
+    color: white;
+    padding: 6px 24px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    z-index: 20;
+    pointer-events: none;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+}
+
+/* ==========================================================
+   12. ダークモード
+   ========================================================== */
+body.dark {
+    background-color: #0a0a0a;
+    color: #f0f0f0;
+}
+
+body.dark .side-panel {
+    background: #111111;
+    border-color: #222;
+}
+
+body.dark header {
+    background: rgba(17, 17, 17, 0.95) !important;
+    border-color: #222 !important;
+}
+
+body.dark .item-card {
+    background: #151515;
+    border-color: #2a2a2a;
+}
+
+body.dark .item-card:hover {
+    border-color: #555;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+}
+
+body.dark .item-card.selected {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px #60a5fa inset, 0 10px 15px rgba(0, 0, 0, 0.3);
+}
+
+body.dark .editable-input:focus {
+    background: #222;
+    box-shadow: 0 0 0 2px #333;
+}
+
+body.dark .editable-input:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+body.dark .modal {
+    background: rgba(0, 0, 0, 0.9);
+}
+
+body.dark .modal > div {
+    background: #111 !important;
+    color: #f0f0f0;
+}
+
+body.dark .modal input,
+body.dark .modal select,
+body.dark .modal textarea {
+    background: #1a1a1a !important;
+    color: #f0f0f0;
+    border-color: #333 !important;
+}
+
+body.dark .color-grid {
+    background: #111;
+    border-color: #333;
+}
+
+/* ダークモード: フィルター入力 */
+body.dark .filter-input {
+    background: #1a1a1a !important;
+    border-color: #333 !important;
+    color: #f0f0f0;
+}
+
+/* ダークモード: 左パネルのフォームエリア */
+body.dark .side-panel input,
+body.dark .side-panel select {
+    background: #1a1a1a !important;
+    color: #f0f0f0;
+    border-color: #333 !important;
+}
+
+/* ダークモード: 左パネルのフォームブロック背景 */
+body.dark .form-block-dark {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+/* ダークモード: カテゴリリスト行 */
+body.dark #categoryList > div {
+    background: rgba(30, 30, 30, 0.5) !important;
+}
+
+body.dark #categoryList > div:hover {
+    background: #1a1a1a !important;
+    border-color: #333 !important;
+}
+
+body.dark #categoryList input {
+    color: #f0f0f0;
+}
+
+/* ダークモード: メインコンテンツエリア */
+body.dark main {
+    background: #0a0a0a !important;
+}
+
+/* ダークモード: スクロールバー */
+body.dark ::-webkit-scrollbar-thumb {
+    background: #333;
+}
+
+body.dark ::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* ダークモード: カード名ツールチップ */
+body.dark .card-name-wrapper .card-name-tooltip {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* ダークモード: 優先度★ */
+body.dark .priority-star {
+    filter: brightness(1.2);
+}
+
+/* ダークモード: ヘッダー要素 */
+body.dark .header-dark-bg {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .header-dark-text {
+    color: #ccc !important;
+}
+
+body.dark .header-total {
+    color: #f0f0f0 !important;
+}
+
+/* ダークモード: ボタン類 */
+body.dark .btn-price {
+    background: #1a1a1a !important;
+    border-color: #333 !important;
+    color: #ccc !important;
+}
+
+body.dark .btn-price:hover {
+    background: #222 !important;
+}
+
+/* ダークモード: 右パネル シミュレーター */
+body.dark .sim-block {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .sim-block input {
+    color: #f0f0f0 !important;
+}
+
+body.dark .sim-result-card {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .sim-result-card:hover {
+    border-color: #555 !important;
+}
+
+body.dark .sim-result-card .text-slate-900 {
+    color: #f0f0f0 !important;
+}
+
+body.dark .sim-result-card .text-slate-600 {
+    color: #aaa !important;
+}
+
+body.dark .sim-result-card .text-slate-500 {
+    color: #999 !important;
+}
+
+body.dark .sim-result-card .bg-slate-50 {
+    background: #1a1a1a !important;
+}
+
+body.dark .sim-result-card .border-slate-100 {
+    border-color: #222 !important;
+}
+
+/* ダークモード: 右パネル データベースコンソール */
+body.dark .db-console-btn {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .db-console-btn:hover {
+    background: #1a1a1a !important;
+}
+
+body.dark .db-console-btn .text-slate-800 {
+    color: #f0f0f0 !important;
+}
+
+body.dark .db-console-btn .text-slate-400 {
+    color: #888 !important;
+}
+
+/* ダークモード: 右パネルのカテゴリ追加バー */
+body.dark .cat-add-bar {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .cat-add-bar input {
+    color: #f0f0f0 !important;
+}
+
+/* ダークモード: ヘッダーのソートボタン等 */
+body.dark .sort-group {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .view-group {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+body.dark .sel-group {
+    background: #151515 !important;
+    border-color: #222 !important;
+}
+
+/* ダークモード: カード内の文字色 */
+body.dark .item-card .editable-input {
+    color: #f0f0f0 !important;
+}
+
+body.dark .item-card .text-slate-300 {
+    color: #666 !important;
+}
+
+/* ダークモード: カード上のボタン群 */
+body.dark .item-card .bg-white\/80 {
+    background: rgba(30, 30, 30, 0.8) !important;
+}
+
+body.dark .item-card .bg-white\/70 {
+    background: rgba(30, 30, 30, 0.7) !important;
+}
+
+/* ダークモード: 右パネル予算ヘッダー */
+body.dark #rightPanel .budget-header {
+    background: #000 !important;
+}
+
+/* ダークモード: 検索ボックスアイコン */
+body.dark .search-icon {
+    color: #666 !important;
+}
+
+/* ダークモード: ヘッダーの各テキスト */
+body.dark .text-slate-400 {
+    color: #888;
+}
+
+/* ダークモード: ヘッダーのセパレータ */
+body.dark .header-separator {
+    background: #333 !important;
+}
+
+/* ダークモード: 削除ボタン */
+body.dark .delete-btn-dark {
+    background: rgba(239, 68, 68, 0.15) !important;
+}
+
+body.dark .delete-btn-dark:hover {
+    background: rgba(239, 68, 68, 0.25) !important;
+}
+
+/* ダークモード: ダークモードトグルボタン */
+body.dark .dark-toggle {
+    background: #1a1a1a !important;
+    border-color: #333 !important;
+    color: #f59e0b !important;
+}
+
+/* ダークモード: アーカイブトグルボタン */
+body.dark .archive-btn-active {
+    background: rgba(16, 185, 129, 0.2) !important;
+    border-color: rgba(16, 185, 129, 0.4) !important;
+    color: #34d399 !important;
+}
+
+body.dark .archive-btn-inactive {
+    background: rgba(16, 185, 129, 0.1) !important;
+    border-color: rgba(16, 185, 129, 0.2) !important;
+    color: #34d399 !important;
+}
+
+/* ダークモード: リセットフィルターボタン */
+body.dark .reset-btn {
+    background: rgba(59, 130, 246, 0.1) !important;
+    color: #60a5fa !important;
+}
+
+/* ダークモードトグルボタン */
+.dark-toggle {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dark-toggle:hover {
+    transform: rotate(30deg) scale(1.1);
+}
+
+/* ==========================================================
+   13. 優先度（★）スタイル
+   ========================================================== */
+.priority-stars {
+    display: flex;
+    gap: 2px;
+}
+
+.priority-star {
+    cursor: pointer;
+    font-size: 14px;
+    transition: transform 0.15s;
+    color: #e2e8f0;
+}
+
+.priority-star:hover {
+    transform: scale(1.3);
+}
+
+.priority-star.active {
+    color: #f59e0b;
+}
+
+/* モーダル内の大きめ★ */
+.priority-stars-lg .priority-star {
+    font-size: 24px;
+}
+
+/* ==========================================================
+   14. ヘッダー合計金額表示
+   ========================================================== */
+.header-total {
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s;
+}
+
+.header-total.over-budget {
+    color: #ef4444;
+    animation: pulse-red 1.5s infinite;
+}
+
+@keyframes pulse-red {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* ==========================================================
+   15. 値下がりフラグバッジ
+   ========================================================== */
+.price-alert-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 8px;
+    background: #fef3c7;
+    color: #d97706;
+    font-size: 9px;
+    font-weight: 900;
+    border-radius: 8px;
+    letter-spacing: 0.05em;
+    border: 1px solid #fde68a;
+}
+
+body.dark .price-alert-badge {
+    background: rgba(217, 119, 6, 0.2);
+    border-color: rgba(217, 119, 6, 0.4);
+}
+
+/* ==========================================================
+   16. 最終保存タイムスタンプ
+   ========================================================== */
+.save-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #94a3b8;
+}
+
+.save-indicator .save-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+/* ==========================================================
+   17. サイドパネルオーバーレイ
+   ========================================================== */
+.panel-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 25;
+    backdrop-filter: blur(2px);
+}
+
+.panel-overlay.active {
+    display: block;
+    animation: fadeInOverlay 0.3s ease-out;
+}
+
+@keyframes fadeInOverlay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ==========================================================
+   18. モバイルメニュー
+   ========================================================== */
+.mobile-menu-btn {
+    display: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #0f172a;
+    color: white;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: none;
+    font-size: 20px;
+    transition: background 0.2s;
+    flex-shrink: 0;
+}
+
+.mobile-menu-btn:hover {
+    background: #3b82f6;
+}
+
+body.dark .mobile-menu-btn {
+    background: #222;
+}
+
+body.dark .mobile-menu-btn:hover {
+    background: #3b82f6;
+}
+
+.mobile-menu-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    z-index: 100;
+    padding: 16px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.mobile-menu-dropdown.active {
+    display: block;
+    animation: slideDown 0.25s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+body.dark .mobile-menu-dropdown {
+    background: #111;
+    border-color: #222;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.mobile-menu-section {
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.mobile-menu-section:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+body.dark .mobile-menu-section {
+    border-color: #222;
+}
+
+.mobile-menu-label {
+    font-size: 9px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #94a3b8;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.mobile-menu-btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mobile-menu-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    min-height: 44px;
+    flex: 1;
+    min-width: 120px;
+    justify-content: center;
+}
+
+.mobile-menu-action:hover {
+    background: #e2e8f0;
+}
+
+body.dark .mobile-menu-action {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #ccc;
+}
+
+body.dark .mobile-menu-action:hover {
+    background: #222;
+}
+
+.mobile-menu-action.active-sort {
+    background: #0f172a;
+    color: white;
+    border-color: #0f172a;
+}
+
+body.dark .mobile-menu-action.active-sort {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: white;
+}
+
+.mobile-menu-action.danger {
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.2);
+    background: rgba(239, 68, 68, 0.05);
+}
+
+body.dark .mobile-menu-action.danger {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #f87171;
+}
+
+.mobile-filter-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    outline: none;
+    min-height: 44px;
+    transition: border-color 0.2s;
+}
+
+.mobile-filter-input:focus {
+    border-color: #3b82f6;
+}
+
+body.dark .mobile-filter-input {
+    background: #1a1a1a;
+    border-color: #333;
+    color: #f0f0f0;
+}
+
+/* ==========================================================
+   19. レスポンシブ: モバイル / 縦長画面
+   ========================================================== */
+@media (max-width: 768px) {
+    /* サイドパネル: オーバーレイモード */
+    .side-panel {
+        position: fixed !important;
+        top: 0;
+        bottom: 0;
+        width: 80vw !important;
+        max-width: 360px;
+        z-index: 40;
+        box-shadow: 4px 0 30px rgba(0, 0, 0, 0.2);
+    }
+
+    #leftPanel {
+        left: 0;
+    }
+
+    #rightPanel {
+        right: 0;
+    }
+
+    .side-panel.collapsed {
+        width: 0 !important;
+        box-shadow: none;
+    }
+
+    /* ヘッダー: デスクトップ用レイアウトを非表示 */
+    .desktop-header-top {
+        display: none !important;
+    }
+
+    .desktop-header-bottom {
+        display: none !important;
+    }
+
+    /* モバイルヘッダー: 表示 */
+    .mobile-header {
+        display: flex !important;
+    }
+
+    /* メニューボタン: 表示 */
+    .mobile-menu-btn {
+        display: flex;
+    }
+
+    /* グリッド: 1列 */
+    #wishlistGrid {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* グリッドエリアのパディング縮小 */
+    .grid-area {
+        padding: 16px !important;
+    }
+
+    /* モバイルメニュードロップダウンの入力要素 */
+    .mobile-menu-dropdown select,
+    .mobile-menu-dropdown input[type="number"] {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        font-size: 13px;
+        font-weight: 700;
+        outline: none;
+        min-height: 44px;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    body.dark .mobile-menu-dropdown select,
+    body.dark .mobile-menu-dropdown input[type="number"] {
+        background: #1a1a1a;
+        border-color: #333;
+        color: #f0f0f0;
+    }
+
+    /* edge-trigger の位置調整 */
+    .edge-trigger {
+        top: auto;
+        bottom: 1rem;
+        height: 48px;
+        width: 48px;
+        border-radius: 50% !important;
+    }
+
+    .edge-trigger.left {
+        left: 1rem;
+    }
+
+    .edge-trigger.right {
+        right: 1rem;
+    }
+}
+
+/* デスクトップ時はモバイルヘッダーを非表示にする */
+.mobile-header {
+    display: none;
+}

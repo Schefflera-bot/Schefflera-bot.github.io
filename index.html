@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wish Architect - TITAN MAX ULTIMATE</title>
+    <meta name="description" content="ウィッシュリスト管理ツール。予算シミュレーション、カテゴリ管理、購入計画を一元管理。">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="h-screen w-screen overflow-hidden flex text-sm">
+
+    <!-- ========== サイドパネルオーバーレイ（モバイル用） ========== -->
+    <div id="panelOverlay" class="panel-overlay" onclick="closePanelOverlay()"></div>
+
+    <!-- ========== 左パネル復帰タブ ========== -->
+    <div id="leftTrigger" onclick="togglePanel('leftPanel')" class="edge-trigger left hidden" title="サイドパネルを開く">
+        <i class="ri-menu-unfold-line text-xl"></i>
+    </div>
+    <!-- ========== 右パネル復帰タブ ========== -->
+    <div id="rightTrigger" onclick="togglePanel('rightPanel')" class="edge-trigger right hidden" title="シミュレーターを開く">
+        <i class="ri-menu-fold-line text-xl"></i>
+    </div>
+
+    <!-- ================================================================
+         左サイドパネル: アイテム追加 & カテゴリ管理
+         ================================================================ -->
+    <aside id="leftPanel" class="side-panel w-[340px] border-r border-slate-200 flex flex-col h-full shadow-[4px_0_24px_rgba(0,0,0,0.02)]">
+        <div class="p-8 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <h1 class="text-2xl font-black tracking-tighter flex items-center gap-2 italic">
+                <i class="ri-ruler-2-fill text-blue-600"></i> ARCHITECT
+            </h1>
+            <button onclick="togglePanel('leftPanel')" class="p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900 rounded-xl transition" title="パネルを閉じる">
+                <i class="ri-side-bar-fill text-lg"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-10 no-scrollbar">
+            <!-- アイテム追加フォーム -->
+            <section>
+                <h2 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                    <i class="ri-add-box-line text-blue-500"></i> Blueprint Add
+                </h2>
+                <div class="form-block-dark bg-slate-50 p-6 rounded-[2.5rem] border border-slate-200 shadow-inner space-y-4" onkeydown="if(event.key==='Enter') addNewItem()">
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black text-slate-400 uppercase ml-2">Name</label>
+                        <input type="text" id="itemName" placeholder="What do you desire?" class="w-full bg-white px-5 py-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-100 transition font-bold" autofocus>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black text-slate-400 uppercase ml-2">Category</label>
+                        <select id="itemCatSelect" class="w-full bg-white px-5 py-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-100 font-bold text-xs appearance-none cursor-pointer"></select>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[9px] font-black text-slate-400 uppercase ml-2">Price (JPY)</label>
+                        <div class="relative">
+                            <i class="ri-money-cny-circle-line absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                            <input type="number" id="itemPrice" placeholder="0" class="w-full bg-white pl-12 pr-4 py-4 rounded-2xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-100 transition font-black text-2xl tracking-tighter">
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 mt-2">
+                            <button onclick="adjValue('itemPrice', -10000)" class="btn-price">-10k</button>
+                            <button onclick="adjValue('itemPrice', -1000)" class="btn-price">-1k</button>
+                            <button onclick="adjValue('itemPrice', 1000)" class="btn-price">+1k</button>
+                            <button onclick="adjValue('itemPrice', 10000)" class="btn-price">+10k</button>
+                        </div>
+                    </div>
+                    <button onclick="addNewItem()" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-black text-sm hover:bg-blue-600 active:scale-95 transition shadow-xl mt-2">
+                        <i class="ri-add-line mr-1"></i> ADD TO ARCHIVE
+                    </button>
+                </div>
+            </section>
+
+            <!-- カテゴリ管理 -->
+            <section>
+                <h2 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                    <i class="ri-palette-line"></i> Category Studio
+                </h2>
+                <div id="categoryList" class="space-y-2.5 mb-5"></div>
+                <div class="cat-add-bar bg-white border-2 border-slate-100 p-2 pl-4 rounded-2xl flex items-center shadow-sm" onkeydown="if(event.key==='Enter') addCategory('newCatName', 'mainPicker')">
+                    <div class="color-picker-container relative" id="mainPicker"></div>
+                    <input type="text" id="newCatName" placeholder="New Category..." class="flex-1 bg-transparent px-3 outline-none font-bold text-xs">
+                    <button onclick="addCategory('newCatName', 'mainPicker')" class="bg-slate-900 text-white w-9 h-9 rounded-xl hover:bg-blue-600 transition flex items-center justify-center">
+                        <i class="ri-check-line text-lg"></i>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <!-- ================================================================
+         メインコンテンツ: ヘッダー + グリッド
+         ================================================================ -->
+    <main class="flex-1 flex flex-col h-full bg-slate-50 relative overflow-hidden">
+        
+        <header class="bg-white/90 backdrop-blur-xl border-b border-slate-200 shrink-0 z-20 relative">
+
+            <!-- ===== モバイルヘッダー（縦長画面で表示） ===== -->
+            <div class="mobile-header h-14 px-4 items-center justify-between gap-3">
+                <!-- 左パネル開閉 -->
+                <button onclick="togglePanel('leftPanel')" class="mobile-menu-btn" title="サイドパネル" style="width:40px;height:40px;font-size:18px;">
+                    <i class="ri-layout-left-line"></i>
+                </button>
+
+                <!-- 合計金額 -->
+                <div class="flex items-center gap-2 flex-1 justify-center min-w-0">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">TOTAL:</span>
+                    <span id="headerTotalMobile" class="header-total text-xl font-black tracking-tighter text-slate-900">¥0</span>
+                </div>
+
+                <!-- メニューボタン -->
+                <button onclick="toggleMobileMenu()" id="mobileMenuBtn" class="mobile-menu-btn" title="メニュー">
+                    <i class="ri-menu-line"></i>
+                </button>
+
+                <!-- 右パネル開閉 -->
+                <button onclick="togglePanel('rightPanel')" class="mobile-menu-btn" title="シミュレーター" style="width:40px;height:40px;font-size:18px;">
+                    <i class="ri-bar-chart-box-line"></i>
+                </button>
+            </div>
+
+            <!-- ===== モバイルメニュードロップダウン ===== -->
+            <div id="mobileMenuDropdown" class="mobile-menu-dropdown">
+                <!-- 並び替え -->
+                <div class="mobile-menu-section">
+                    <span class="mobile-menu-label"><i class="ri-sort-asc mr-1"></i>並び替え</span>
+                    <div class="mobile-menu-btn-row">
+                        <button onclick="changeSort('date'); updateMobileMenu()" class="mobile-menu-action" id="mSortDate">DATE</button>
+                        <button onclick="changeSort('price'); updateMobileMenu()" class="mobile-menu-action" id="mSortPrice">PRICE</button>
+                        <button onclick="changeSort('category'); updateMobileMenu()" class="mobile-menu-action" id="mSortCategory">CATEGORY</button>
+                        <button onclick="changeSort('priority'); updateMobileMenu()" class="mobile-menu-action" id="mSortPriority">PRIORITY</button>
+                    </div>
+                </div>
+
+                <!-- フィルタ -->
+                <div class="mobile-menu-section">
+                    <span class="mobile-menu-label"><i class="ri-filter-3-line mr-1"></i>フィルタ</span>
+                    <select id="mobileFilterCategory" onchange="syncFilter('mobileFilterCategory','filterCategory'); render()" class="mobile-filter-input mb-3" style="-webkit-appearance:none;appearance:none;"></select>
+
+                    <span class="mobile-menu-label" style="margin-top:8px;"><i class="ri-money-cny-circle-line mr-1"></i>価格絞り込み</span>
+                    <div class="flex gap-2">
+                        <input type="number" id="mobileFilterPriceMin" placeholder="MIN ¥" oninput="syncFilter('mobileFilterPriceMin','filterPriceMin'); render()" class="mobile-filter-input flex-1 font-mono">
+                        <span class="flex items-center text-slate-400 font-bold">~</span>
+                        <input type="number" id="mobileFilterPriceMax" placeholder="MAX ¥" oninput="syncFilter('mobileFilterPriceMax','filterPriceMax'); render()" class="mobile-filter-input flex-1 font-mono">
+                    </div>
+                </div>
+
+                <!-- 操作ボタン群 -->
+                <div class="mobile-menu-section">
+                    <span class="mobile-menu-label"><i class="ri-cursor-fill mr-1"></i>選択操作</span>
+                    <div class="mobile-menu-btn-row">
+                        <button onclick="selectAll(true)" class="mobile-menu-action"><i class="ri-checkbox-multiple-line"></i> 全選択</button>
+                        <button onclick="selectAll(false)" class="mobile-menu-action"><i class="ri-checkbox-blank-line"></i> 選択解除</button>
+                    </div>
+                </div>
+
+                <div class="mobile-menu-section">
+                    <span class="mobile-menu-label"><i class="ri-tools-line mr-1"></i>ツール</span>
+                    <div class="mobile-menu-btn-row" style="flex-direction:column;">
+                        <button onclick="toggleShowArchived(); updateMobileMenu()" id="mArchiveBtn" class="mobile-menu-action"><i class="ri-archive-line"></i> アーカイブ</button>
+                        <button onclick="resetFilters(); closeMobileMenu()" class="mobile-menu-action"><i class="ri-filter-off-line"></i> リセットフィルター</button>
+                        <button onclick="toggleDarkMode()" class="mobile-menu-action"><i class="ri-moon-fill"></i> ダークモード切替</button>
+                    </div>
+                </div>
+
+                <div class="mobile-menu-section">
+                    <span class="mobile-menu-label"><i class="ri-history-line mr-1"></i>履歴</span>
+                    <div class="mobile-menu-btn-row">
+                        <button onclick="undo()" class="mobile-menu-action"><i class="ri-arrow-go-back-line"></i> 戻る</button>
+                        <button onclick="redo()" class="mobile-menu-action"><i class="ri-arrow-go-forward-line"></i> 進む</button>
+                    </div>
+                </div>
+
+                <div class="mobile-menu-section">
+                    <div class="mobile-menu-btn-row">
+                        <button onclick="removeSelectedItems(); closeMobileMenu()" class="mobile-menu-action danger"><i class="ri-delete-bin-7-fill"></i> 選択削除</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== デスクトップヘッダー上段: ソート・選択・削除 + 合計表示 + ダークモード ===== -->
+            <div class="desktop-header-top h-20 px-10 flex items-center justify-between">
+                <div class="flex items-center gap-6">
+                    <!-- Undo / Redo -->
+                    <div class="sort-group flex gap-1 text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-1.5">
+                        <button onclick="undo()" class="p-2 hover:text-slate-900 hover:bg-white rounded-lg shadow-sm transition" title="Undo (Ctrl+Z)"><i class="ri-arrow-go-back-line text-lg"></i></button>
+                        <button onclick="redo()" class="p-2 hover:text-slate-900 hover:bg-white rounded-lg shadow-sm transition" title="Redo (Ctrl+Y)"><i class="ri-arrow-go-forward-line text-lg"></i></button>
+                    </div>
+                    <!-- ソートボタン -->
+                    <div class="sort-group flex items-center gap-1.5 bg-slate-50 rounded-xl border border-slate-200 p-1.5 shadow-inner">
+                        <button onclick="changeSort('date')" id="sortDate" class="px-5 py-2 text-[10px] font-black uppercase rounded-lg transition"></button>
+                        <button onclick="changeSort('price')" id="sortPrice" class="px-5 py-2 text-[10px] font-black uppercase rounded-lg transition"></button>
+                        <button onclick="changeSort('category')" id="sortCategory" class="px-5 py-2 text-[10px] font-black uppercase rounded-lg transition"></button>
+                        <button onclick="changeSort('priority')" id="sortPriority" class="px-5 py-2 text-[10px] font-black uppercase rounded-lg transition"></button>
+                    </div>
+                </div>
+
+                <!-- ヘッダー中央: 選択合計金額 -->
+                <div class="flex items-center gap-3">
+                    <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">TOTAL:</span>
+                    <span id="headerTotal" class="header-total text-3xl font-black tracking-tighter text-slate-900">¥0</span>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- ビューモード切替 -->
+                    <div class="view-group flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden shadow-sm p-1 gap-1">
+                        <button onclick="setViewMode('sm')" id="viewSm" class="px-3 py-2 text-[10px] font-black text-slate-500 bg-white rounded-lg hover:bg-slate-200 transition" title="コンパクト表示"><i class="ri-layout-grid-fill text-base"></i></button>
+                        <button onclick="setViewMode('md')" id="viewMd" class="px-3 py-2 text-[10px] font-black text-white bg-slate-900 rounded-lg transition" title="標準表示"><i class="ri-layout-masonry-fill text-base"></i></button>
+                        <button onclick="setViewMode('lg')" id="viewLg" class="px-3 py-2 text-[10px] font-black text-slate-500 bg-white rounded-lg hover:bg-slate-200 transition" title="大きめ表示"><i class="ri-layout-2-fill text-base"></i></button>
+                    </div>
+                    <!-- 全選択 / 全解除 -->
+                    <div class="sel-group flex bg-slate-100 rounded-xl border border-slate-200 overflow-hidden shadow-sm p-1 gap-1">
+                        <button onclick="selectAll(true)" class="px-5 py-2.5 text-[10px] font-black text-white bg-slate-900 rounded-lg hover:bg-blue-600 transition">ALL</button>
+                        <button onclick="selectAll(false)" class="px-5 py-2.5 text-[10px] font-black text-slate-500 bg-white rounded-lg hover:bg-slate-200 transition">NONE</button>
+                    </div>
+                    <div class="header-separator w-[1px] h-8 bg-slate-300 mx-2"></div>
+                    <!-- 削除ボタン -->
+                    <button onclick="removeSelectedItems()" class="delete-btn-dark w-12 h-12 rounded-2xl bg-red-50 text-red-500 hover:bg-red-100 hover:text-red-700 flex items-center justify-center transition active:scale-90" title="Delete Selected">
+                        <i class="ri-delete-bin-7-fill text-xl"></i>
+                    </button>
+                    <!-- ダークモードトグル -->
+                    <button onclick="toggleDarkMode()" id="darkModeBtn" class="dark-toggle w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 flex items-center justify-center transition border border-slate-200" title="ダークモード切替">
+                        <i class="ri-moon-fill text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ===== デスクトップヘッダー下段: フィルター & 検索 ===== -->
+            <div class="desktop-header-bottom px-10 pb-5 flex items-center gap-6">
+                <!-- 検索ボックス -->
+                <div class="flex items-center gap-3 flex-1 max-w-xs">
+                    <i class="ri-search-line search-icon text-slate-400 text-lg"></i>
+                    <input type="text" id="searchQuery" placeholder="アイテムを検索..." oninput="render()" class="filter-input flex-1">
+                </div>
+                <!-- カテゴリフィルター -->
+                <div class="flex items-center gap-3">
+                    <i class="ri-filter-3-line text-slate-400 text-lg"></i>
+                    <select id="filterCategory" onchange="render()" class="filter-input w-48 appearance-none cursor-pointer"></select>
+                </div>
+                <!-- 価格範囲フィルター -->
+                <div class="flex items-center gap-3">
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Price:</span>
+                    <input type="number" id="filterPriceMin" placeholder="MIN ¥" oninput="render()" class="filter-input w-32 font-mono">
+                    <span class="text-slate-300 font-bold">~</span>
+                    <input type="number" id="filterPriceMax" placeholder="MAX ¥" oninput="render()" class="filter-input w-32 font-mono">
+                </div>
+                <!-- アーカイブ表示トグル -->
+                <button onclick="toggleShowArchived()" id="archiveToggleBtn" class="text-[10px] font-black text-emerald-600 hover:text-emerald-700 transition bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-100" title="購入済みアイテムの表示切替">
+                    <i class="ri-archive-line mr-1"></i> ARCHIVE
+                </button>
+                <!-- フィルターリセット -->
+                <button onclick="resetFilters()" class="reset-btn text-[10px] font-black text-blue-500 hover:text-blue-700 transition ml-auto bg-blue-50 px-4 py-2 rounded-xl">RESET FILTERS</button>
+            </div>
+        </header>
+
+        <!-- グリッドエリア -->
+        <div class="grid-area flex-1 overflow-y-auto p-10 relative no-scrollbar">
+            <div id="wishlistGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-max"></div>
+            <div id="emptyState" class="hidden h-full flex flex-col items-center justify-center text-slate-300 gap-6 opacity-40">
+                <i class="ri-archive-line text-8xl"></i>
+                <p class="font-black text-xs uppercase tracking-[0.3em]">No items match your criteria</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================================================================
+         右サイドパネル: 合計・シミュレーター・チャート・データ操作
+         ================================================================ -->
+    <aside id="rightPanel" class="side-panel w-[400px] border-l border-slate-200 flex flex-col h-full shadow-[-4px_0_24px_rgba(0,0,0,0.02)]">
+        <!-- 予算ヘッダー -->
+        <div class="budget-header p-8 border-b border-slate-100 shrink-0 bg-slate-900 text-white rounded-bl-[4rem] relative">
+            <button onclick="togglePanel('rightPanel')" class="absolute top-8 right-8 p-2 text-slate-500 hover:text-white rounded-xl transition" title="パネルを閉じる">
+                <i class="ri-side-bar-fill text-lg"></i>
+            </button>
+            <p class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Total Selection</p>
+            <div class="flex items-end gap-2">
+                <span id="totalDisplay" class="text-6xl font-black tracking-tighter leading-none">0</span>
+                <span class="text-sm font-bold text-slate-400 mb-1.5 uppercase">JPY</span>
+            </div>
+            <div class="mt-8 space-y-2">
+                <div class="flex justify-between text-[9px] font-black text-slate-400 uppercase">
+                    <span id="progressPercent">0% OF BUDGET</span>
+                    <span id="remainingValue">¥0 LEFT</span>
+                </div>
+                <div class="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div id="budgetProgress" class="h-full bg-blue-500 transition-all duration-700" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-8 space-y-10 no-scrollbar">
+            <!-- シミュレーター -->
+            <div class="sim-block bg-blue-50/40 p-6 rounded-[2.5rem] border border-blue-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-[10px] font-black text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                        <i class="ri-cpu-line text-xl"></i> AI Simulator
+                    </h2>
+                    <div class="flex items-center bg-white rounded-xl px-3 py-1.5 border border-blue-200 shadow-sm">
+                        <input type="number" id="simBudgetInput" value="300000" class="w-28 bg-transparent font-black text-sm outline-none text-slate-900 text-right tracking-tighter">
+                        <span class="text-[9px] font-black text-slate-400 ml-2">MAX</span>
+                    </div>
+                </div>
+                <div id="simResults" class="space-y-5"></div>
+            </div>
+
+            <!-- カテゴリ別チャート -->
+            <div>
+                <h2 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2">
+                    <i class="ri-pie-chart-2-line"></i> Category Breakdown
+                </h2>
+                <div class="relative w-full aspect-square max-h-[220px] flex justify-center items-center">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <!-- データベースコンソール -->
+            <div class="pt-6 border-t border-slate-100">
+                <h2 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="ri-terminal-box-line"></i> Database Console
+                </h2>
+                <!-- 最終保存タイムスタンプ -->
+                <div id="saveIndicator" class="save-indicator mb-4">
+                    <div class="save-dot"></div>
+                    <span id="lastSaveTime">保存済み</span>
+                </div>
+                <div class="space-y-3">
+                    <button onclick="openBackup()" class="db-console-btn w-full flex justify-between items-center px-6 py-5 bg-slate-50 border border-slate-200 rounded-2xl hover:bg-white transition group">
+                        <div class="text-left">
+                            <div class="text-[11px] font-black text-slate-800">JSON DATA ARCHIVE</div>
+                            <div class="text-[8px] text-slate-400 uppercase mt-0.5">Import / Export full specs</div>
+                        </div>
+                        <i class="ri-arrow-right-up-line text-slate-300 group-hover:text-blue-500 text-xl"></i>
+                    </button>
+                    <button onclick="clearAllData()" class="w-full flex justify-between items-center px-6 py-5 bg-red-50 border border-red-100 rounded-2xl hover:bg-red-100 transition group">
+                        <div class="text-left">
+                            <div class="text-[11px] font-black text-red-600">FACTORY RESET</div>
+                            <div class="text-[8px] text-red-400 uppercase mt-0.5">Wipe all local memory</div>
+                        </div>
+                        <i class="ri-error-warning-fill text-red-400 text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================================================================
+         モーダル: アイテム編集
+         ================================================================ -->
+    <div id="editModal" class="modal" onclick="if(event.target===this) closeModal()">
+        <div class="bg-white p-12 rounded-[3.5rem] shadow-2xl w-full max-w-2xl mx-4 relative overflow-hidden" onclick="event.stopPropagation()">
+            <div class="absolute top-0 left-0 w-full h-2 bg-slate-900"></div>
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-3xl font-black italic"><i class="ri-edit-2-line mr-2 text-blue-500"></i>Modify Blueprint</h3>
+                <button onclick="closeModal()" class="text-slate-300 hover:text-slate-800 transition"><i class="ri-close-circle-fill text-4xl"></i></button>
+            </div>
+            
+            <div class="space-y-8">
+                <div class="grid grid-cols-2 gap-8">
+                    <div class="col-span-2 space-y-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Product Name</label>
+                        <input type="text" id="editName" class="w-full p-5 bg-slate-50 rounded-2xl outline-none font-bold text-xl border border-transparent focus:border-blue-200 transition">
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Category Assignment</label>
+                        <select id="editCatSelect" class="w-full p-5 bg-slate-50 rounded-2xl outline-none font-bold border border-transparent focus:border-blue-200 appearance-none cursor-pointer h-[72px]"></select>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Price Configuration (¥)</label>
+                        <input type="number" id="editPrice" class="w-full p-5 bg-slate-50 rounded-2xl outline-none font-black text-3xl border border-transparent focus:border-blue-200 tracking-tighter text-blue-600">
+                        <div class="grid grid-cols-4 gap-1.5 mt-2">
+                            <button onclick="adjValue('editPrice', -10000)" class="btn-price">-10k</button>
+                            <button onclick="adjValue('editPrice', -1000)" class="btn-price">-1k</button>
+                            <button onclick="adjValue('editPrice', 1000)" class="btn-price">+1k</button>
+                            <button onclick="adjValue('editPrice', 10000)" class="btn-price">+10k</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 優先度（★） -->
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Priority</label>
+                    <div id="editPriorityStars" class="priority-stars priority-stars-lg ml-2"></div>
+                </div>
+
+                <!-- 値下がり通知フラグ -->
+                <div class="flex items-center gap-4">
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Price Alert Flag</label>
+                    <button id="editPriceAlertBtn" onclick="toggleEditPriceAlert()" class="px-4 py-2 rounded-xl text-xs font-black transition border"></button>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Create New Category</label>
+                    <div class="bg-slate-50 border border-slate-200 p-2 pl-4 rounded-2xl flex items-center shadow-inner" onkeydown="if(event.key==='Enter') addCategory('editNewCatName', 'editPicker')">
+                        <div class="color-picker-container relative" id="editPicker"></div>
+                        <input type="text" id="editNewCatName" placeholder="Category Name..." class="flex-1 bg-transparent px-4 outline-none font-bold text-sm">
+                        <button onclick="addCategory('editNewCatName', 'editPicker')" class="bg-slate-900 text-white w-10 h-10 rounded-xl flex items-center justify-center hover:bg-blue-600 transition"><i class="ri-add-line text-xl"></i></button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Visual & External Link</label>
+                    <input type="text" id="editImage" placeholder="Image URL (https://...)" class="w-full p-4 bg-slate-50 rounded-xl outline-none text-xs font-mono border border-slate-100 mb-3">
+                    <input type="text" id="editUrl" placeholder="Product Link (https://amazon...)" class="w-full p-4 bg-slate-50 rounded-xl outline-none text-xs font-mono border border-slate-100">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Internal Notes</label>
+                    <textarea id="editMemo" rows="3" placeholder="Technical specifications or reasons..." class="w-full p-5 bg-slate-50 rounded-2xl outline-none text-sm border border-transparent focus:border-blue-200 resize-none"></textarea>
+                </div>
+
+                <button onclick="saveEdit()" class="w-full py-6 bg-slate-900 text-white rounded-[2.5rem] font-black text-sm shadow-xl hover:bg-blue-600 active:scale-95 transition flex items-center justify-center gap-2">
+                    <i class="ri-save-3-fill text-xl"></i> COMMIT SPECIFICATION
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         モーダル: バックアップ / エクスポート
+         ================================================================ -->
+    <div id="backupModal" class="modal" onclick="if(event.target===this) closeModal()">
+        <div class="bg-white p-12 rounded-[4rem] shadow-2xl w-full max-w-4xl mx-4" onclick="event.stopPropagation()">
+            <h3 class="text-3xl font-black mb-8 flex items-center gap-3"><i class="ri-terminal-box-line text-blue-600"></i> Archive Console</h3>
+            
+            <textarea id="backupArea" rows="12" class="w-full p-8 bg-slate-900 text-green-400 rounded-[2.5rem] font-mono text-xs outline-none mb-8 no-scrollbar leading-relaxed"></textarea>
+            
+            <div class="grid grid-cols-2 gap-6 mb-6 border-b border-slate-100 pb-6">
+                <button onclick="copyBackupText()" class="w-full py-4 bg-slate-100 rounded-2xl font-black text-xs hover:bg-slate-200 transition uppercase text-slate-700">
+                    COPY TEXT
+                </button>
+                <button onclick="importBackupText()" class="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-xs hover:bg-blue-600 transition shadow-xl uppercase">
+                    IMPORT TEXT
+                </button>
+            </div>
+
+            <input type="file" id="fileInput" accept=".json" class="hidden" onchange="handleFileUpload(event)">
+
+            <div class="grid grid-cols-3 gap-6">
+                <button onclick="downloadJsonFile()" class="w-full py-5 bg-blue-50 text-blue-600 border border-blue-200 rounded-2xl font-black text-xs hover:bg-blue-100 transition uppercase flex items-center justify-center gap-2">
+                    <i class="ri-download-cloud-2-line text-xl"></i> JSON
+                </button>
+                <button onclick="triggerFileInput()" class="w-full py-5 bg-emerald-50 text-emerald-600 border border-emerald-200 rounded-2xl font-black text-xs hover:bg-emerald-100 transition uppercase flex items-center justify-center gap-2">
+                    <i class="ri-upload-cloud-2-line text-xl"></i> UPLOAD
+                </button>
+                <button onclick="downloadCsvFile()" class="w-full py-5 bg-amber-50 text-amber-600 border border-amber-200 rounded-2xl font-black text-xs hover:bg-amber-100 transition uppercase flex items-center justify-center gap-2">
+                    <i class="ri-file-excel-2-line text-xl"></i> CSV
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
